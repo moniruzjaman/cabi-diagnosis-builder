@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CABI Plant Diagnosis Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+            color: white;
+            border-radius: 10px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 25px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #2E7D32;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #E8F5E9;
+        }
+        
+        .symptom-list {
+            list-style: none;
+        }
+        
+        .symptom-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #F1F8E9;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #4CAF50;
+        }
+        
+        .symptom-item:hover {
+            background: #E8F5E9;
+            transform: translateX(5px);
+        }
+        
+        .symptom-item.active {
+            background: #C8E6C9;
+            border-left-color: #2E7D32;
+            font-weight: bold;
+        }
+        
+        .main-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .main-panel h2 {
+            margin-top: 0;
+            color: #2E7D32;
+        }
+        
+        .symptom-info {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #F9FBEF;
+            border-radius: 8px;
+        }
+        
+        .symptom-info h3 {
+            color: #1B5E20;
+            margin-bottom: 10px;
+        }
+        
+        .symptom-info p {
+            margin-bottom: 15px;
+            line-height: 1.7;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .image-card {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            background: #fff;
+            transition: transform 0.3s ease;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .image-caption {
+            padding: 12px;
+            background: #f8f9fa;
+            font-size: 0.9rem;
+            color: #666;
+            text-align: center;
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+            padding: 12px;
+            width: 100%;
+            border: 2px solid #E8F5E9;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 15px;
+            background: #E8F5E9;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: 2;
+            }
+            
+            .main-panel {
+                order: 1;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CABI Plant Diagnosis Assistant</h1>
+            <p>Identify plant diseases and pests through visual symptoms</p>
+        </header>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <h2>Symptom Categories</h2>
+                <input type="text" id="searchInput" class="search-box" placeholder="Search symptoms...">
+                <ul id="symptomList" class="symptom-list"></ul>
+                <div class="stats">
+                    <div>Total symptoms: <span id="totalSymptoms">0</span></div>
+                    <div>Total images: <span id="totalImages">0</span></div>
+                </div>
+            </aside>
+            
+            <section class="main-panel">
+                <div id="mainContent">
+                    <h2>Select a symptom to begin diagnosis</h2>
+                    <p>Choose a symptom category from the left panel to view diagnostic information and reference images.</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        let database = null;
+        let filteredSymptoms = [];
+        let currentSymptom = null;
+
+        // Load the database
+        async function loadDatabase() {
+            try {
+                const response = await fetch('output/database.json');
+                database = await response.json();
+                initializeApp();
+            } catch (error) {
+                console.error('Error loading database:', error);
+                document.getElementById('mainContent').innerHTML = `
+                    <div class="loading">
+                        <p>Error loading diagnostic data. Please check if the database file exists.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize the application
+        function initializeApp() {
+            if (!database) return;
+            
+            // Extract unique symptoms
+            const symptoms = [...new Set(
+                database.diagnostic_keys
+                    .filter(item => item.symptom_category)
+                    .map(item => item.symptom_category)
+            )].sort();
+            
+            filteredSymptoms = symptoms;
+            renderSymptomList(symptoms);
+            updateStats();
+        }
+
+        // Render symptom list
+        function renderSymptomList(symptoms) {
+            const symptomList = document.getElementById('symptomList');
+            symptomList.innerHTML = '';
+            
+            if (symptoms.length === 0) {
+                symptomList.innerHTML = '<li class="no-results">No symptoms match your search</li>';
+                return;
+            }
+            
+            symptoms.forEach(symptom => {
+                const li = document.createElement('li');
+                li.className = 'symptom-item';
+                li.textContent = symptom;
+                li.addEventListener('click', () => selectSymptom(symptom));
+                symptomList.appendChild(li);
+            });
+        }
+
+        // Select a symptom
+        function selectSymptom(symptom) {
+            currentSymptom = symptom;
+            
+            // Update active item
+            document.querySelectorAll('.symptom-item').forEach(item => {
+                item.classList.toggle('active', item.textContent === symptom);
+            });
+            
+            // Find entries for this symptom
+            const entries = database.diagnostic_keys.filter(
+                item => item.symptom_category === symptom
+            );
+            
+            // Display symptom information
+            displaySymptomInfo(symptom, entries);
+        }
+
+        // Display symptom information and images
+        function displaySymptomInfo(symptom, entries) {
+            const mainContent = document.getElementById('mainContent');
+            
+            // Collect all images for this symptom
+            const allImages = entries.reduce((acc, entry) => [...acc, ...entry.images], []);
+            
+            mainContent.innerHTML = `
+                <h2>${symptom}</h2>
+                <div class="symptom-info">
+                    <p><strong>Description:</strong> This section provides visual references for diagnosing ${symptom.toLowerCase()} in plants. 
+                    Look for these characteristic symptoms when examining crops in the field.</p>
+                    <p><strong>Pages referenced:</strong> ${entries.map(e => e.page).join(', ')}</p>
+                </div>
+                
+                <div class="image-grid">
+                    ${allImages.map(img => `
+                        <div class="image-card">
+                            <img src="output/images/${img}" alt="${symptom} reference image" onerror="this.src='output/images/placeholder.png'">
+                            <div class="image-caption">Page ${entries.find(e => e.images.includes(img))?.page || 'Unknown'}</div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                ${allImages.length === 0 ? `
+                    <div class="no-results">
+                        <p>No images available for this symptom.</p>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('totalSymptoms').textContent = filteredSymptoms.length;
+            
+            const totalImages = database.diagnostic_keys.reduce(
+                (sum, entry) => sum + entry.images.length, 0
+            );
+            document.getElementById('totalImages').textContent = totalImages;
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            if (!database) return;
+            
+            const allSymptoms = [...new Set(
+                database.diagnostic_keys
+                    .filter(item => item.symptom_category)
+                    .map(item => item.symptom_category)
+            )].sort();
+            
+            if (searchTerm === '') {
+                filteredSymptoms = allSymptoms;
+            } else {
+                filteredSymptoms = allSymptoms.filter(symptom => 
+                    symptom.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            renderSymptomList(filteredSymptoms);
+            updateStats();
+            
+            // Clear selection if no matches
+            if (filteredSymptoms.length === 0 && currentSymptom) {
+                currentSymptom = null;
+                document.getElementById('mainContent').innerHTML = `
+                    <h2>Select a symptom to begin diagnosis</h2>
+                    <p>Choose a symptom category from the left panel to view diagnostic information and reference images.</p>
+                `;
+                document.querySelectorAll('.symptom-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+            }
+        });
+
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', loadDatabase);
+    </script>
+</body>
+</html>
